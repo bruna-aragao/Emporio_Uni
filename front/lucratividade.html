@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucratividade – Empório Uni</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+<style>html{zoom:.9}</style>
+<link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="luc-top">
+      <div class="seg sq" id="period"><button data-p="hoje">Hoje</button><button class="on" data-p="7">7 dias</button><button data-p="30">30 dias</button></div>
+      <button class="btn" id="export" style="padding:10px 22px">Exportar relatório</button>
+    </div>
+    <div class="kpis">
+      <div class="card kpi"><small>Receita (vendas)</small><div class="v" id="k1"></div></div>
+      <div class="card kpi"><small>Custo (compras)</small><div class="v" id="k2"></div></div>
+      <div class="card kpi"><small>Lucro bruto</small><div class="d" style="font-size:11px;margin-top:-2px">8% ↑ período anterior</div><div class="v green" id="k3" style="margin-top:2px"></div></div>
+      <div class="card kpi"><small>Margem média</small><div class="v" id="k4"></div></div>
+    </div>
+    <div class="luc-grid">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h2 style="margin:0;color:#222">Compra x Venda por dia</h2>
+          <div class="legend2"><span><i style="background:#b5b5b5"></i>Custo</span><span><i style="background:#1b3a6b"></i>Venda</span></div>
+        </div>
+        <div class="chart2" id="chart"></div>
+        <div class="labels" id="chartLabels" style="margin-left:56px"></div>
+      </div>
+      <div class="card"><h2 style="color:#222">Margem por categoria</h2><div id="cats"></div></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+        <h2 style="margin:0;color:#222">Lucro por produto</h2>
+        <label class="search" style="height:36px;min-width:250px;background:#f4f4f4;border:0"><input id="q" placeholder="Buscar produto"><span id="sIcon" style="display:flex"></span></label>
+      </div>
+      <table class="tbl small">
+        <thead><tr><th>Produto</th><th>Categoria</th><th class="r">Qtd. vendida</th><th>Margem</th><th>Situação</th><th class="r">Preço de custo</th><th class="r">Preço de venda</th><th class="r">Lucro unitário</th><th class="r">Lucro total</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="foot">Margem = (venda − custo) ÷ venda</div>
+    </div>
+  </main>
+</div>
+<script src="js/app.js?v=6"></script>
+<script src="js/lucratividade.js?v=6"></script>
+</body>
+</html>

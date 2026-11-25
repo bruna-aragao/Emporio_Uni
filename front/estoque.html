@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estoque – Empório Uni</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+<style>html{zoom:.9}</style>
+<link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="toolbar">
+      <label class="search"><input id="q" placeholder="Buscar produto"><span id="sIcon" style="display:flex"></span></label>
+      <div class="filter-wrap"><button class="btn-filter" id="fBtn"></button></div>
+      <span class="spacer"></span>
+      <button class="btn primary" id="add">Adicionar produto</button>
+    </div>
+    <div class="table-card">
+      <table class="tbl est">
+        <thead><tr><th>Produto</th><th>Categoria</th><th>Código</th><th>Qtd. Atual</th><th>Mín.</th><th>Margem</th><th>Status</th><th class="r">Ações</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+<script src="js/app.js?v=6"></script>
+<script src="js/estoque.js?v=6"></script>
+</body>
+</html>

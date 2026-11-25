@@ -1,0 +1,101 @@
+# Contrato da API — Empório Uni
+
+Base: `http://localhost:3000/api` · JSON · documentação interativa em `/docs`.
+
+## Convenções
+
+- **Autenticação:** `Authorization: Bearer <accessToken>` (token devolvido no login, vale 8 h). Sair = descartar o token no front.
+- **Perfis:** `GERENTE` (tudo) e `VENDEDOR` (somente Caixa). O back confere o perfil em cada rota.
+- **Dinheiro:** número em reais com 2 casas (`12.5`). **Datas:** `YYYY-MM-DD`.
+- **Erros:** `{ "statusCode": 409, "message": "Já existe um produto com esse código.", "error": "Conflict" }`.
+  Validação devolve `message` como lista. Códigos usados: 400, 401 (sem login/sessão), 403 (sem permissão), 404, 409.
+- **Preços e custos nunca vêm do front** em uma venda: o back lê do produto.
+
+## Endpoints
+
+### Implementados (ciclo 1)
+
+| Método | Rota | Quem | Para quê |
+|---|---|---|---|
+| GET | `/health` | público | verificar se a API está no ar |
+| POST | `/auth/login` | público | entrar (e-mail e senha) |
+| GET | `/auth/me` | logado | nome, e-mail e perfil do usuário (menu) |
+| GET | `/categorias` | logado | preencher o seletor de categoria |
+| GET | `/configuracoes` | logado | dados da loja e estoque mínimo padrão |
+| PUT | `/configuracoes` | Gerente | salvar configurações |
+| GET | `/produtos?q=&status=&categoriaId=` | logado | Estoque (lista/filtros) e Caixa (busca por nome ou código) |
+| GET | `/produtos/:id` | logado | detalhe do produto |
+| POST | `/produtos` | Gerente | cadastrar produto |
+| PATCH | `/produtos/:id` | Gerente | editar produto (não altera quantidade, custo nem preço) |
+
+### Próximos
+
+| Método | Rota | Quem | Para quê |
+|---|---|---|---|
+| POST | `/produtos/:id/entradas` | Gerente | registrar entrada (novo carregamento) |
+| POST | `/produtos/:id/ajustes` | Gerente | perda, quebra ou contagem |
+| GET | `/estoque/movimentacoes?produtoId=` | Gerente | histórico de movimentações |
+| GET | `/usuarios` · POST `/usuarios` · PATCH `/usuarios/:id` | Gerente | colaboradores |
+| POST | `/vendas` | logado | finalizar venda |
+| GET | `/vendas?de=&ate=` | Gerente | vendas realizadas |
+| POST | `/vendas/:id/cancelar` | logado | cancelar venda finalizada (UC08) |
+| GET | `/dashboard?periodo=hoje\|7\|30` | Gerente | KPIs, vendas dos últimos dias, curva ABC |
+| GET | `/relatorios/lucratividade?periodo=` | Gerente | receita, custo, lucro e margem |
+| GET | `/relatorios/lucratividade/exportar?periodo=` | Gerente | CSV |
+
+## Exemplos
+
+**POST /auth/login**
+```json
+{ "email": "peter@emporio.com", "senha": "123456" }
+```
+Resposta `200`:
+```json
+{
+  "accessToken": "eyJhbGciOi...",
+  "usuario": { "id": 2, "nome": "Peter Parker", "email": "peter@emporio.com", "perfil": "GERENTE" }
+}
+```
+
+**POST /produtos** (código e estoqueMinimo opcionais)
+```json
+{ "nome": "Macarrão 500g", "categoriaId": 1 }
+```
+Resposta `201` (produto novo nasce sem preço e sem estoque; os dois vêm da primeira entrada):
+```json
+{
+  "id": 12, "codigo": "EMP-000012", "nome": "Macarrão 500g",
+  "categoria": { "id": 1, "nome": "Mercearia" },
+  "precoCusto": null, "precoVenda": null, "margem": null,
+  "quantidade": 0, "estoqueMinimo": null, "estoqueMinimoEfetivo": 10,
+  "status": "critico", "validade": null, "ativo": true
+}
+```
+
+**GET /produtos?q=cola&status=baixo** devolve uma lista de objetos no formato acima.
+
+**POST /produtos/:id/entradas** (próximo ciclo)
+```json
+{ "quantidade": 24, "custoUnitario": 3.2, "precoVenda": 4.5, "validade": "2027-03-10" }
+```
+
+**POST /produtos/:id/ajustes** (próximo ciclo; em `CONTAGEM`, `quantidade` é a quantidade contada)
+```json
+{ "motivo": "PERDA", "quantidade": 2, "observacao": "caixa molhada" }
+```
+
+**POST /vendas** (próximo ciclo; `desconto` em reais, o percentual o front converte)
+```json
+{
+  "itens": [ { "produtoId": 4, "quantidade": 2 }, { "produtoId": 6, "quantidade": 1 } ],
+  "desconto": 0,
+  "formaPagamento": "PIX"
+}
+```
+`formaPagamento`: `DINHEIRO`, `DEBITO`, `CREDITO` ou `PIX`. Se faltar estoque, a venda inteira é recusada (409) e nada é baixado.
+
+**POST /vendas/:id/cancelar** (próximo ciclo)
+```json
+{ "senha": "••••••", "motivo": "Desistência do cliente" }
+```
+O back valida a senha, devolve os itens ao estoque (movimentação `ESTORNO`) e a venda deixa de contar nos relatórios.

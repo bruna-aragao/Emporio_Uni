@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login – Empório Uni</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+<style>html{zoom:.9}</style>
+<link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+<main class="login-page">
+  <div class="c1"></div><div class="c2"></div><div class="c3"></div><div class="c4"></div>
+  <form class="login-card" id="form" autocomplete="off">
+    <div class="login-brand">
+      <div class="logo" id="logo"></div><span>EMPÓRIO UNI</span>
+    </div>
+    <div class="login-error" id="err">Informe usuário e senha.</div>
+    <label for="user">Usuário</label>
+    <input id="user" type="text">
+    <label for="pass">Senha</label>
+    <input id="pass" type="password">
+    <button class="btn primary" type="submit">Entrar</button>
+    <a class="forgot" href="#" id="forgot">Esqueci minha senha</a>
+  </form>
+  <div class="login-hint" style="position:absolute;bottom:18px;z-index:3;color:#fff">Demo: peter@emporio.com (Gerente) ou yelena@emporio.com (Vendedor) · senha 123456</div>
+</main>
+<script src="js/app.js?v=6"></script>
+<script>
+  $('#logo').innerHTML = LOGO_SVG;
+  if (currentUser()) location.replace('caixa.html');
+  $('#form').addEventListener('submit', e => {
+    e.preventDefault();
+    const r = login($('#user').value, $('#pass').value);
+    if (r.error) { $('#err').textContent = r.error; $('#err').style.display = 'block'; return; }
+    location.href = 'caixa.html';
+  });
+  $('#forgot').addEventListener('click', e => {
+    e.preventDefault();
+    openModal({ title: 'Recuperar senha', body: '<div class="field"><label>E-mail cadastrado</label><input type="email" placeholder="voce@empresa.com"></div>',
+      confirmText: 'Enviar link', onConfirm: () => toast('Link de recuperação enviado (demo)') });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caixa – Empório Uni</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+<style>html{zoom:.9}</style>
+<link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="caixa">
+      <section class="caixa-left">
+        <label class="search"><input id="q" placeholder="Nome do produto ou código de barras..." autocomplete="off"><span id="sIcon"></span></label>
+        <div class="results" id="results"></div>
+        <div class="card cart">
+          <div class="cart-head"><span>Carrinho</span><span class="count" id="count">0 item</span></div>
+          <div class="cart-list" id="cart"></div>
+        </div>
+      </section>
+      <section>
+        <div class="card summary">
+          <h4>Resumo da venda</h4>
+          <div class="row"><span>Subtotal</span><b id="sub">R$ 0,00</b></div>
+          <div class="row"><span>Desconto</span><b id="disc">—</b></div>
+          <div class="total"><span>Total</span><span id="total">R$ 0,00</span></div>
+        </div>
+        <div class="card pay">
+          <label for="pay">Forma de pagamento</label>
+          <select id="pay">
+            <option value="">Forma de pagamento</option>
+            <option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Pix</option>
+          </select>
+        </div>
+        <div class="act">
+          <button class="cancel" id="btnCancel">Cancelar venda</button>
+          <button class="disc" id="btnDisc">Desconto</button>
+        </div>
+        <button class="finalize" id="btnFinal">Finalizar compra</button>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="js/app.js?v=6"></script>
+<script src="js/caixa.js?v=6"></script>
+</body>
+</html>

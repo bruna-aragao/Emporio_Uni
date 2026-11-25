@@ -1,0 +1,151 @@
+// Modelo de dados do Empório Uni (PostgreSQL).
+// Regras importantes:
+//  - margem NÃO é salva: é calculada (venda - custo) / venda
+//  - estoqueMinimo nulo = vale o padrão de Configuracao.estoqueMinimoPadrao
+//  - quantidade só muda por MovimentacaoEstoque (entrada, venda, ajuste, estorno)
+//  - ItemVenda grava custo e preço da hora da venda (relatórios não mudam depois)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Perfil {
+  GERENTE
+  VENDEDOR
+}
+
+enum TipoMovimentacao {
+  ENTRADA
+  VENDA
+  AJUSTE
+  ESTORNO // devolução ao estoque por cancelamento de venda finalizada
+}
+
+enum MotivoAjuste {
+  PERDA
+  QUEBRA
+  CONTAGEM
+}
+
+enum FormaPagamento {
+  DINHEIRO
+  DEBITO
+  CREDITO
+  PIX
+}
+
+enum StatusVenda {
+  FINALIZADA
+  CANCELADA
+}
+
+model Usuario {
+  id        Int      @id @default(autoincrement())
+  nome      String
+  email     String   @unique
+  senhaHash String
+  perfil    Perfil
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+
+  movimentacoes     MovimentacaoEstoque[]
+  vendas            Venda[]               @relation("VendaVendedor")
+  vendasCanceladas  Venda[]               @relation("VendaCanceladaPor")
+}
+
+model Categoria {
+  id       Int       @id @default(autoincrement())
+  nome     String    @unique
+  produtos Produto[]
+}
+
+model Produto {
+  id            Int       @id @default(autoincrement())
+  codigo        String    @unique
+  nome          String
+  categoriaId   Int
+  precoCusto    Decimal?  @db.Decimal(12, 2) // nulo até a primeira entrada
+  precoVenda    Decimal?  @db.Decimal(12, 2) // nulo até a primeira entrada
+  estoqueMinimo Int?
+  quantidade    Int       @default(0)
+  validade      DateTime? @db.Date // validade mais próxima ainda válida (mantida pelas entradas)
+  ativo         Boolean   @default(true)
+  criadoEm      DateTime  @default(now())
+
+  categoria     Categoria             @relation(fields: [categoriaId], references: [id])
+  movimentacoes MovimentacaoEstoque[]
+  itensVenda    ItemVenda[]
+
+  @@index([categoriaId])
+}
+
+model MovimentacaoEstoque {
+  id           Int              @id @default(autoincrement())
+  produtoId    Int
+  tipo         TipoMovimentacao
+  quantidade   Int // com sinal: entrada +, venda -, ajuste +/-, estorno +
+  custoUnitario Decimal?        @db.Decimal(12, 2) // só em ENTRADA
+  validade     DateTime?        @db.Date // só em ENTRADA
+  motivo       MotivoAjuste? // só em AJUSTE
+  observacao   String?
+  usuarioId    Int
+  vendaId      Int?
+  criadoEm     DateTime         @default(now())
+
+  produto Produto @relation(fields: [produtoId], references: [id])
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+  venda   Venda?  @relation(fields: [vendaId], references: [id])
+
+  @@index([produtoId, criadoEm])
+}
+
+model Venda {
+  id                   Int            @id @default(autoincrement())
+  vendedorId           Int
+  subtotal             Decimal        @db.Decimal(12, 2)
+  desconto             Decimal        @default(0) @db.Decimal(12, 2) // sempre em reais
+  total                Decimal        @db.Decimal(12, 2)
+  formaPagamento       FormaPagamento
+  status               StatusVenda    @default(FINALIZADA)
+  criadaEm             DateTime       @default(now())
+  canceladaEm          DateTime?
+  canceladaPorId       Int?
+  motivoCancelamento   String?
+
+  vendedor      Usuario               @relation("VendaVendedor", fields: [vendedorId], references: [id])
+  canceladaPor  Usuario?              @relation("VendaCanceladaPor", fields: [canceladaPorId], references: [id])
+  itens         ItemVenda[]
+  movimentacoes MovimentacaoEstoque[]
+
+  @@index([criadaEm])
+}
+
+model ItemVenda {
+  id         Int     @id @default(autoincrement())
+  vendaId    Int
+  produtoId  Int
+  quantidade Int
+  precoVenda Decimal @db.Decimal(12, 2) // preço unitário no momento da venda
+  precoCusto Decimal @db.Decimal(12, 2) // custo unitário no momento da venda
+
+  venda   Venda   @relation(fields: [vendaId], references: [id], onDelete: Cascade)
+  produto Produto @relation(fields: [produtoId], references: [id])
+
+  @@index([vendaId])
+  @@index([produtoId])
+}
+
+// Linha única (id = 1)
+model Configuracao {
+  id                  Int     @id @default(1)
+  nomeLoja            String  @default("")
+  cnpj                String  @default("")
+  endereco            String  @default("")
+  estoqueMinimoPadrao Int     @default(10)
+  notificacaoEmail    Boolean @default(true)
+}

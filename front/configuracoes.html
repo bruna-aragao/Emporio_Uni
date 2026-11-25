@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configurações – Empório Uni</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+<style>html{zoom:.9}</style>
+<link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="cfg">
+      <div class="card">
+        <h2>Dados da loja</h2>
+        <div class="two">
+          <div><label for="nome">Nome da loja</label><input class="inp" id="nome" placeholder="Digite o nome da loja"></div>
+          <div><label for="cnpj">CNPJ</label><input class="inp" id="cnpj" placeholder="00.000.000/0000-00" maxlength="18"></div>
+        </div>
+        <label for="end">Endereço</label><input class="inp" id="end" placeholder="Digite o endereço completo">
+      </div>
+      <div class="card">
+        <h2>Preferências do sistema</h2>
+        <div class="opt"><div><b>Moeda</b><small>Usada em todos os cálculos e recibos</small></div><span class="chip">Real (R$)</span></div>
+        <div class="opt"><div><b>Alerta de estoque mínimo</b><small>Aviso no dashboard quando abaixo do limite (preferência geral)</small></div>
+          <input class="chip num" id="min" type="number" min="0" value="10" style="width:70px"></div>
+        <div class="opt"><div><b>Notificações por e-mail</b><small>Receba um resumo diário de vendas</small></div><button class="toggle on" id="mail" aria-label="Notificações por e-mail"></button></div>
+      </div>
+      <div class="card">
+        <h2>Integrações</h2>
+        <div class="opt"><div><b>Maquineta de Cartão</b><small>Conectada via IP</small></div><span class="tag-ok">Conectado</span></div>
+        <div class="opt"><div><b>Impressora de Cupom Fiscal</b><small>Modelo USB / Ethernet conectado ao caixa</small></div><span class="tag-ok">Conectado</span></div>
+      </div>
+      <div class="cfg-foot">
+        <span id="msg"><span class="i">i</span>Alterações não salvas. Salve para aplicar as mudanças.</span>
+        <div class="btns"><button class="btn" id="cancel">Cancelar</button><button class="btn primary" id="save">Salvar alterações</button></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="js/app.js?v=6"></script>
+<script src="js/configuracoes.js?v=6"></script>
+</body>
+</html>
