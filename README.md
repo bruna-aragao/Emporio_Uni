@@ -14,7 +14,7 @@ docker compose exec api npx prisma db seed   # carrega categorias, usuários e p
 - Teste rápido: http://localhost:3000/api/health
 - Usuários de teste (senha `123456`): `peter@emporio.com` (Gerente) e `yelena@emporio.com` (Vendedor)
 
-O serviço `web` serve a pasta `front/`. Copie os arquivos do front para lá, ou remova o serviço do `docker-compose.yml` se o front rodar em outro lugar (ajuste `FRONT_ORIGIN` no `.env`, que libera o CORS).
+O serviço `web` serve a pasta `front/`.
 
 ### Rodando a API fora do Docker (desenvolvimento)
 
