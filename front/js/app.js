@@ -79,7 +79,17 @@ function openModal({ title, body, confirmText = 'Salvar', cancelText = 'Cancelar
   const close = () => ov.remove();
   ov.addEventListener('click', e => { if (e.target === ov) close(); });
   const x = $('[data-x]', ov); if (x) x.onclick = close;
-  $('[data-ok]', ov).onclick = () => { if (!onConfirm || onConfirm(ov) !== false) close(); };
+  // onConfirm pode ser assíncrono (chamadas à API): o modal só fecha se ele não devolver false.
+  $('[data-ok]', ov).onclick = async () => {
+    const ok = $('[data-ok]', ov);
+    if (ok.disabled) return;
+    ok.disabled = true;
+    let r;
+    try { r = onConfirm ? await onConfirm(ov) : undefined; }
+    catch (e) { toast(e.message || 'Erro inesperado'); r = false; }
+    ok.disabled = false;
+    if (r !== false) close();
+  };
   ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('[data-ok]', ov).click(); } if (e.key === 'Escape') close(); });
   const first = $('input,select', ov); if (first) first.focus();
   return ov;
