@@ -13,7 +13,7 @@ Base: `http://localhost:3000/api` · JSON · documentação interativa em `/docs
 
 ## Endpoints
 
-### Implementados (ciclo 1)
+### Implementados
 
 | Método | Rota | Quem | Para quê |
 |---|---|---|---|
@@ -27,14 +27,15 @@ Base: `http://localhost:3000/api` · JSON · documentação interativa em `/docs
 | GET | `/produtos/:id` | logado | detalhe do produto |
 | POST | `/produtos` | Gerente | cadastrar produto |
 | PATCH | `/produtos/:id` | Gerente | editar produto (não altera quantidade, custo nem preço) |
+| POST | `/produtos/:id/entradas` | Gerente | registrar entrada (novo carregamento) |
+| POST | `/produtos/:id/ajustes` | Gerente | perda, quebra ou contagem |
+| GET | `/estoque/movimentacoes?produtoId=&limite=` | Gerente | histórico de movimentações |
+| GET | `/estoque/alertas` | logado | produtos no mínimo ou abaixo (UC10), do mais crítico ao menos |
 
 ### Próximos
 
 | Método | Rota | Quem | Para quê |
 |---|---|---|---|
-| POST | `/produtos/:id/entradas` | Gerente | registrar entrada (novo carregamento) |
-| POST | `/produtos/:id/ajustes` | Gerente | perda, quebra ou contagem |
-| GET | `/estoque/movimentacoes?produtoId=` | Gerente | histórico de movimentações |
 | GET | `/usuarios` · POST `/usuarios` · PATCH `/usuarios/:id` | Gerente | colaboradores |
 | POST | `/vendas` | logado | finalizar venda |
 | GET | `/vendas?de=&ate=` | Gerente | vendas realizadas |
@@ -74,12 +75,12 @@ Resposta `201` (produto novo nasce sem preço e sem estoque; os dois vêm da pri
 
 **GET /produtos?q=cola&status=baixo** devolve uma lista de objetos no formato acima.
 
-**POST /produtos/:id/entradas** (próximo ciclo)
+**POST /produtos/:id/entradas** (`precoVenda` obrigatório; `validade` opcional)
 ```json
 { "quantidade": 24, "custoUnitario": 3.2, "precoVenda": 4.5, "validade": "2027-03-10" }
 ```
 
-**POST /produtos/:id/ajustes** (próximo ciclo; em `CONTAGEM`, `quantidade` é a quantidade contada)
+**POST /produtos/:id/ajustes** (em `CONTAGEM`, `quantidade` é a quantidade contada)
 ```json
 { "motivo": "PERDA", "quantidade": 2, "observacao": "caixa molhada" }
 ```

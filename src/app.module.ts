@@ -9,6 +9,7 @@ import { RolesGuard } from './auth/roles.guard';
 import { CategoriasModule } from './categorias/categorias.module';
 import { ConfiguracoesModule } from './configuracoes/configuracoes.module';
 import { ProdutosModule } from './produtos/produtos.module';
+import { EstoqueModule } from './estoque/estoque.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { ProdutosModule } from './produtos/produtos.module';
     CategoriasModule,
     ConfiguracoesModule,
     ProdutosModule,
+    EstoqueModule,
   ],
   controllers: [AppController],
   providers: [
