@@ -16,9 +16,9 @@
     <div class="login-brand">
       <div class="logo" id="logo"></div><span>EMPÓRIO UNI</span>
     </div>
-    <div class="login-error" id="err">Informe usuário e senha.</div>
-    <label for="user">Usuário</label>
-    <input id="user" type="text">
+    <div class="login-error" id="err">Informe e-mail e senha.</div>
+    <label for="user">E-mail</label>
+    <input id="user" type="email">
     <label for="pass">Senha</label>
     <input id="pass" type="password">
     <button class="btn primary" type="submit">Entrar</button>
@@ -26,15 +26,21 @@
   </form>
   <div class="login-hint" style="position:absolute;bottom:18px;z-index:3;color:#fff">Demo: peter@emporio.com (Gerente) ou yelena@emporio.com (Vendedor) · senha 123456</div>
 </main>
-<script src="js/app.js?v=6"></script>
+<script src="js/api.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
 <script>
   $('#logo').innerHTML = LOGO_SVG;
   if (currentUser()) location.replace('caixa.html');
-  $('#form').addEventListener('submit', e => {
+  $('#form').addEventListener('submit', async e => {
     e.preventDefault();
-    const r = login($('#user').value, $('#pass').value);
-    if (r.error) { $('#err').textContent = r.error; $('#err').style.display = 'block'; return; }
-    location.href = 'caixa.html';
+    const email = $('#user').value.trim(), senha = $('#pass').value;
+    const erro = msg => { $('#err').textContent = msg; $('#err').style.display = 'block'; };
+    if (!email || !senha) return erro('Informe e-mail e senha.');
+    const btn = $('#form button[type=submit]');
+    btn.disabled = true;
+    try { await apiLogin(email, senha); location.href = 'caixa.html'; }
+    catch (err) { erro(err.message); }
+    finally { btn.disabled = false; }
   });
   $('#forgot').addEventListener('click', e => {
     e.preventDefault();

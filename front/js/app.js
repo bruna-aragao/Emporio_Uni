@@ -56,6 +56,9 @@ function renderSidebar(active) {
   $('#userBtn').onclick = e => { e.stopPropagation(); $('#userMenu').classList.toggle('open'); };
   document.addEventListener('click', () => $('#userMenu') && $('#userMenu').classList.remove('open'));
   $('#logout').onclick = () => { logout(); location.href = 'index.html'; };
+
+  // Confere a sessão no servidor. Se expirou, o api() já volta para o login; se o perfil mudou, recarrega.
+  apiMe().then(u => { if (u && (u.role !== me.role || u.name !== me.name || u.email !== me.email)) location.reload(); }).catch(() => {});
 }
 
 /* ---------- toast / modal ---------- */
@@ -138,20 +141,9 @@ try { DB = JSON.parse(localStorage.getItem(DB_KEY)); } catch (e) {}
 if (!DB || !DB.products || !DB.users) DB = seedDB();
 function saveDB() { try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); } catch (e) {} }
 
-/* sessão */
-function currentUser() {
-  let email = null; try { email = localStorage.getItem(SESSION_KEY); } catch (e) {}
-  return DB.users.find(u => u.email === email && u.active) || null;
-}
-function login(id, pass) {
-  id = id.trim().toLowerCase();
-  const u = DB.users.find(u => (u.email.toLowerCase() === id || u.name.toLowerCase() === id) && u.password === pass);
-  if (!u) return { error: 'Usuário ou senha inválidos.' };
-  if (!u.active) return { error: 'Este usuário está inativo.' };
-  try { localStorage.setItem(SESSION_KEY, u.email); } catch (e) {}
-  return { user: u };
-}
-function logout() { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+/* sessão — agora vem da API (veja js/api.js) */
+function currentUser() { return getSessionUser(); }
+function logout() { clearSession(); }
 
 /* regras de produto */
 const minOf = p => (p.min === null || p.min === undefined || p.min === '') ? DB.config.min : p.min;
