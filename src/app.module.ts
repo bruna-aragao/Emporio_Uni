@@ -10,6 +10,7 @@ import { CategoriasModule } from './categorias/categorias.module';
 import { ConfiguracoesModule } from './configuracoes/configuracoes.module';
 import { ProdutosModule } from './produtos/produtos.module';
 import { EstoqueModule } from './estoque/estoque.module';
+import { UsuariosModule } from './usuarios/usuarios.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { EstoqueModule } from './estoque/estoque.module';
     ConfiguracoesModule,
     ProdutosModule,
     EstoqueModule,
+    UsuariosModule,
   ],
   controllers: [AppController],
   providers: [

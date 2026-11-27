@@ -31,12 +31,14 @@ Base: `http://localhost:3000/api` · JSON · documentação interativa em `/docs
 | POST | `/produtos/:id/ajustes` | Gerente | perda, quebra ou contagem |
 | GET | `/estoque/movimentacoes?produtoId=&limite=` | Gerente | histórico de movimentações |
 | GET | `/estoque/alertas` | logado | produtos no mínimo ou abaixo (UC10), do mais crítico ao menos |
+| GET | `/usuarios` | Gerente | listar colaboradores |
+| POST | `/usuarios` | Gerente | cadastrar colaborador (nome, e-mail, senha, cargo) |
+| PATCH | `/usuarios/:id` | Gerente | editar colaborador; senha em branco mantém a atual |
 
 ### Próximos
 
 | Método | Rota | Quem | Para quê |
 |---|---|---|---|
-| GET | `/usuarios` · POST `/usuarios` · PATCH `/usuarios/:id` | Gerente | colaboradores |
 | POST | `/vendas` | logado | finalizar venda |
 | GET | `/vendas?de=&ate=` | Gerente | vendas realizadas |
 | POST | `/vendas/:id/cancelar` | logado | cancelar venda finalizada (UC08) |
@@ -45,6 +47,14 @@ Base: `http://localhost:3000/api` · JSON · documentação interativa em `/docs
 | GET | `/relatorios/lucratividade/exportar?periodo=` | Gerente | CSV |
 
 ## Exemplos
+
+**POST /usuarios** (só Gerente)
+```json
+{ "nome": "Natasha Romanoff", "email": "natasha@emporio.com", "senha": "123456", "perfil": "VENDEDOR" }
+```
+Resposta `201`: `{ "id": 4, "nome": "Natasha Romanoff", "email": "natasha@emporio.com", "perfil": "VENDEDOR", "ativo": true }`.
+Regras: e-mail único (409), senha com 6+ caracteres, o gerente não inativa nem muda o cargo do próprio usuário (400).
+Usuário inativado perde o acesso na hora.
 
 **POST /auth/login**
 ```json

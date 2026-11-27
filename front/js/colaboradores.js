@@ -4,48 +4,72 @@ $('#fBtn').innerHTML = ICONS.filter + 'Filtros';
 $('#perm').innerHTML = ICONS.shield.replace('<svg', '<svg width="18" height="18"') + 'Permissões por Cargo';
 
 let status = 'todos';
+let usuarios = []; // vêm da API (GET /usuarios)
 const ROLES = ['Gerente', 'Vendedor'];
+const cargo = perfil => ROLE_LABEL[perfil] || perfil;                  // GERENTE -> Gerente
+const perfilDe = rotulo => rotulo === 'Gerente' ? 'GERENTE' : 'VENDEDOR'; // Gerente -> GERENTE
 
 function render() {
   const t = $('#q').value.trim().toLowerCase();
-  const list = DB.users.filter(p =>
-    (!t || p.name.toLowerCase().includes(t) || p.email.toLowerCase().includes(t) || p.role.toLowerCase().includes(t)) &&
-    (status === 'todos' || (status === 'ativo') === p.active));
+  const list = usuarios.filter(p =>
+    (!t || p.nome.toLowerCase().includes(t) || p.email.toLowerCase().includes(t) || cargo(p.perfil).toLowerCase().includes(t)) &&
+    (status === 'todos' || (status === 'ativo') === p.ativo));
   $('#rows').innerHTML = list.length ? list.map(p => `<tr>
-    <td>${esc(p.name)}</td><td>${esc(p.email)}</td><td>${p.role}</td>
-    <td><span class="badge ${p.active ? 'ativo' : 'inativo'}">${p.active ? 'Ativo' : 'Inativo'}</span></td>
+    <td>${esc(p.nome)}</td><td>${esc(p.email)}</td><td>${cargo(p.perfil)}</td>
+    <td><span class="badge ${p.ativo ? 'ativo' : 'inativo'}">${p.ativo ? 'Ativo' : 'Inativo'}</span></td>
     <td class="r"><button class="icon-btn" data-id="${p.id}" title="Editar">${ICONS.edit}</button></td></tr>`).join('')
     : '<tr class="empty-row"><td colspan="5">Nenhum colaborador encontrado</td></tr>';
 }
 
+async function carregar() {
+  $('#rows').innerHTML = '<tr class="empty-row"><td colspan="5">Carregando…</td></tr>';
+  try {
+    usuarios = await api('/usuarios');
+    render();
+  } catch (e) {
+    $('#rows').innerHTML = `<tr class="empty-row"><td colspan="5">${esc(e.message)}</td></tr>`;
+  }
+}
+
 function form(p) {
-  const n = !p; p = p || { active: true };
-  return `<div class="field"><label>Nome</label><input id="fName" value="${esc(p.name || '')}"></div>
+  const n = !p; p = p || { perfil: 'VENDEDOR', ativo: true };
+  return `<div class="field"><label>Nome</label><input id="fName" value="${esc(p.nome || '')}"></div>
     <div class="field"><label>E-mail</label><input id="fMail" type="email" value="${esc(p.email || '')}" placeholder="nome@empresa.com"></div>
     <div class="field"><label>Senha</label><input id="fPass" type="password" autocomplete="new-password" placeholder="${n ? 'Mínimo de 6 caracteres' : 'Deixe em branco para manter a atual'}"></div>
     <div class="field-row">
-      <div class="field"><label>Cargo</label><select id="fRole">${ROLES.map(r => `<option ${r === p.role ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
-      <div class="field"><label>Status</label><select id="fAct"><option value="1" ${p.active ? 'selected' : ''}>Ativo</option><option value="0" ${!p.active ? 'selected' : ''}>Inativo</option></select></div>
+      <div class="field"><label>Cargo</label><select id="fRole">${ROLES.map(r => `<option ${r === cargo(p.perfil) ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+      <div class="field"><label>Status</label><select id="fAct"><option value="1" ${p.ativo ? 'selected' : ''}>Ativo</option><option value="0" ${!p.ativo ? 'selected' : ''}>Inativo</option></select></div>
     </div>`;
 }
-function save(ov, p) {
-  const name = $('#fName', ov).value.trim(), email = $('#fMail', ov).value.trim().toLowerCase(), pass = $('#fPass', ov).value;
-  if (!name) { toast('Informe o nome'); return false; }
+
+async function save(ov, p) {
+  const nome = $('#fName', ov).value.trim(), email = $('#fMail', ov).value.trim().toLowerCase(), senha = $('#fPass', ov).value;
+  if (!nome) { toast('Informe o nome'); return false; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('Informe um e-mail válido'); return false; }
-  if (DB.users.some(u => u.email.toLowerCase() === email && u !== p)) { toast('Este e-mail já está cadastrado'); return false; }
-  if (!p && pass.length < 6) { toast('A senha deve ter ao menos 6 caracteres'); return false; }
-  if (p && pass && pass.length < 6) { toast('A senha deve ter ao menos 6 caracteres'); return false; }
-  const data = { name, email, role: $('#fRole', ov).value, active: $('#fAct', ov).value === '1' };
-  if (p) { const old = p.email; Object.assign(p, data); if (pass) p.password = pass;
-    try { if (localStorage.getItem(SESSION_KEY) === old) localStorage.setItem(SESSION_KEY, email); } catch (e) {} }
-  else DB.users.push({ id: DB.nextId++, ...data, password: pass });
-  saveDB(); render(); toast(p ? 'Colaborador atualizado' : 'Colaborador adicionado');
+  if (!p && senha.length < 6) { toast('A senha deve ter ao menos 6 caracteres'); return false; }
+  if (p && senha && senha.length < 6) { toast('A senha deve ter ao menos 6 caracteres'); return false; }
+
+  const body = { nome, email, perfil: perfilDe($('#fRole', ov).value), ativo: $('#fAct', ov).value === '1' };
+  if (senha) body.senha = senha; // em branco na edição = mantém a senha atual
+
+  try {
+    const r = p ? await api('/usuarios/' + p.id, { method: 'PATCH', body }) : await api('/usuarios', { method: 'POST', body });
+    const i = usuarios.findIndex(u => u.id === r.id);
+    if (i >= 0) usuarios[i] = r; else usuarios.push(r);
+    usuarios.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    render();
+    toast(p ? 'Colaborador atualizado' : 'Colaborador adicionado');
+
+    // Editou o próprio cadastro: atualiza nome e e-mail no menu.
+    const eu = currentUser();
+    if (p && eu && eu.id === r.id) { await apiMe(); renderSidebar('colaboradores'); }
+  } catch (e) { toast(e.message); return false; }
 }
 
 $('#add').onclick = () => openModal({ title: 'Adicionar colaborador', body: form(), onConfirm: ov => save(ov, null) });
 $('#rows').onclick = e => {
   const b = e.target.closest('[data-id]'); if (!b) return;
-  const p = DB.users.find(u => u.id === +b.dataset.id);
+  const p = usuarios.find(u => u.id === +b.dataset.id); if (!p) return;
   openModal({ title: 'Editar colaborador', body: form(p), onConfirm: ov => save(ov, p) });
 };
 
@@ -58,4 +82,4 @@ $('#perm').onclick = () => openModal({
 
 $('#q').addEventListener('input', render);
 setupFilter('#fBtn', [['todos', 'Todos'], ['ativo', 'Ativos'], ['inativo', 'Inativos']], v => { status = v; render(); });
-render();
+carregar();
