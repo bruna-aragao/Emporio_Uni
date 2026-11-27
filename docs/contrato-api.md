@@ -34,14 +34,14 @@ Base: `http://localhost:3000/api` · JSON · documentação interativa em `/docs
 | GET | `/usuarios` | Gerente | listar colaboradores |
 | POST | `/usuarios` | Gerente | cadastrar colaborador (nome, e-mail, senha, cargo) |
 | PATCH | `/usuarios/:id` | Gerente | editar colaborador; senha em branco mantém a atual |
+| POST | `/vendas` | logado | finalizar venda (UC07): confere preço e estoque, baixa o estoque |
+| GET | `/vendas?de=&ate=&status=` | logado | vendas (Gerente: todas; Vendedor: só as próprias), com itens |
+| POST | `/vendas/:id/cancelar` | logado | cancelar venda finalizada (UC08), devolve ao estoque |
 
 ### Próximos
 
 | Método | Rota | Quem | Para quê |
 |---|---|---|---|
-| POST | `/vendas` | logado | finalizar venda |
-| GET | `/vendas?de=&ate=` | Gerente | vendas realizadas |
-| POST | `/vendas/:id/cancelar` | logado | cancelar venda finalizada (UC08) |
 | GET | `/dashboard?periodo=hoje\|7\|30` | Gerente | KPIs, vendas dos últimos dias, curva ABC |
 | GET | `/relatorios/lucratividade?periodo=` | Gerente | receita, custo, lucro e margem |
 | GET | `/relatorios/lucratividade/exportar?periodo=` | Gerente | CSV |
@@ -95,7 +95,7 @@ Resposta `201` (produto novo nasce sem preço e sem estoque; os dois vêm da pri
 { "motivo": "PERDA", "quantidade": 2, "observacao": "caixa molhada" }
 ```
 
-**POST /vendas** (próximo ciclo; `desconto` em reais, o percentual o front converte)
+**POST /vendas** (`desconto` em reais, o percentual o front converte)
 ```json
 {
   "itens": [ { "produtoId": 4, "quantidade": 2 }, { "produtoId": 6, "quantidade": 1 } ],
@@ -105,8 +105,11 @@ Resposta `201` (produto novo nasce sem preço e sem estoque; os dois vêm da pri
 ```
 `formaPagamento`: `DINHEIRO`, `DEBITO`, `CREDITO` ou `PIX`. Se faltar estoque, a venda inteira é recusada (409) e nada é baixado.
 
-**POST /vendas/:id/cancelar** (próximo ciclo)
+**POST /vendas/:id/cancelar**
 ```json
-{ "senha": "••••••", "motivo": "Desistência do cliente" }
+{ "motivo": "Desistência do cliente", "senha": "••••••", "gerenteEmail": "peter@emporio.com" }
 ```
-O back valida a senha, devolve os itens ao estoque (movimentação `ESTORNO`) e a venda deixa de contar nos relatórios.
+- **Gerente:** `senha` é a própria; não envia `gerenteEmail`.
+- **Vendedor:** só cancela venda própria e precisa do `gerenteEmail` e da `senha` de um gerente ativo (o gerente que autoriza fica registrado na venda).
+- Senha inválida devolve **403** (não 401, para o front não tratar como sessão expirada).
+- O back devolve os itens ao estoque (movimentação `ESTORNO`), registra quem, quando e por quê, e a venda deixa de contar nos relatórios.
