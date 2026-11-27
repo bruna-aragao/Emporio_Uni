@@ -1,5 +1,4 @@
-document.documentElement.style.zoom = "0.9"; // zoom fixo em todas as telas
-/* Empório Uni – shared UI + dados de exemplo */
+/* Empório Uni – funções de interface compartilhadas por todas as telas */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -110,67 +109,15 @@ function setupFilter(btnSel, options, onPick) {
   document.addEventListener('click', () => dd.classList.remove('open'));
 }
 
-/* ---------- banco local (localStorage) ---------- */
-const DB_KEY = 'emporio-db-v6', SESSION_KEY = 'emporio-session';
+/* ---------- utilidades ---------- */
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** Data local no formato AAAA-MM-DD (usado nos filtros de período). */
 const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
-function daysUntil(s) {
-  if (!s) return null;
-  const a = new Date(s + 'T00:00:00'), b = new Date(); b.setHours(0, 0, 0, 0);
-  return Math.round((a - b) / 864e5);
-}
-function seedDB() {
-  const P = (id, name, cat, code, min, qty, cost, price, expiry) => ({ id, name, cat, code, min, qty, cost, price, expiry });
-  return {
-    config: { nome: '', cnpj: '', end: '', min: 10, mail: true },
-    nextId: 100,
-    moves: [],
-    products: [
-      P(1, 'Sabão em Pó 1kg', 'Produto de Limpeza', '7891000100158', 10, 5, 11.64, 12.00, null),
-      P(2, 'Feijão Carioca 1kg', 'Mercearia', '7891000100110', 10, 4, 8.01, 8.90, null),
-      P(3, 'Café Torrado 500g', 'Mercearia', '7891000100127', null, 10, 19.00, 20.00, null),
-      P(4, 'Refrigerante Cola 2L', 'Bebidas', '7891000100134', 15, 11, 8.50, 10.00, null),
-      P(5, 'Refrigerante Guaraná 2L', 'Bebidas', '7891000100141', null, 21, 7.60, 9.50, null),
-      P(6, 'Arroz 5Kg', 'Mercearia', '7891000100103', null, 40, 4.70, 5.60, null),
-      P(7, 'Leite Integral 1L', 'Laticínios', '7891000100165', null, 12, 4.30, 5.20, addDays(2)),
-      P(8, 'Iogurte Natural 170g', 'Laticínios', '7891000100172', null, 18, 2.60, 3.40, addDays(3)),
-      P(9, 'Queijo Mussarela 500g', 'Laticínios', '7891000100189', null, 6, 20.00, 24.90, addDays(7)),
-      P(10, 'Água 1,5L', 'Bebidas', '7891000100196', null, 60, 1.70, 2.50, null),
-      P(11, 'Suco Laranja 1L', 'Bebidas', '7891000100202', null, 25, 6.00, 7.80, null)
-    ],
-    users: [
-      { id: 1, name: 'Yelena Belova', email: 'yelena@emporio.com', password: '123456', role: 'Vendedor', active: true },
-      { id: 2, name: 'Peter Parker', email: 'peter@emporio.com', password: '123456', role: 'Gerente', active: true },
-      { id: 3, name: 'Stephen Strange', email: 'stephen@emporio.com', password: '123456', role: 'Vendedor', active: false }
-    ]
-  };
-}
-let DB = null;
-try { DB = JSON.parse(localStorage.getItem(DB_KEY)); } catch (e) {}
-if (!DB || !DB.products || !DB.users) DB = seedDB();
-function saveDB() { try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); } catch (e) {} }
+const STATUS_LABEL = { critico: 'Crítico', baixo: 'Baixo', ok: 'Ok' };
 
-/* sessão — agora vem da API (veja js/api.js) */
+/* ---------- sessão (os dados vêm da API, veja js/api.js) ---------- */
 function currentUser() { return getSessionUser(); }
 function logout() { clearSession(); }
 
-/* regras de produto */
-const minOf = p => (p.min === null || p.min === undefined || p.min === '') ? DB.config.min : p.min;
-// crítico: até metade do mínimo · baixo: até o mínimo · ok: acima do mínimo
-function stockStatus(p) { const m = minOf(p); return p.qty <= m / 2 ? 'critico' : p.qty <= m ? 'baixo' : 'ok'; }
-const STATUS_LABEL = { critico: 'Crítico', baixo: 'Baixo', ok: 'Ok' };
-// margem = (venda − custo) ÷ venda — sempre calculada
-const marginOf = p => (p.price > 0 && p.cost !== null && p.cost !== undefined) ? (p.price - p.cost) / p.price * 100 : null;
-function genCode() {
-  let n = 100000 + DB.products.length, c;
-  do { c = '789' + String(++n).padStart(10, '0'); } while (DB.products.some(p => p.code === c));
-  return c;
-}
-// única porta para alterar quantidade: entrada, venda ou ajuste
-function applyMove(p, delta, type, note) {
-  p.qty = Math.max(0, p.qty + delta);
-  const u = currentUser();
-  DB.moves.push({ pid: p.id, type, delta, note: note || '', date: new Date().toISOString(), by: u ? u.email : '' });
-  saveDB();
-}
+// Remove do navegador o "banco" de exemplo do front antigo (antes da API), se ainda existir.
+try { localStorage.removeItem('emporio-db-v6'); localStorage.removeItem('emporio-session'); } catch (e) {}
