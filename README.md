@@ -35,6 +35,10 @@ src/auth/               login (JWT), guards de autenticação e de perfil
 src/categorias/         listagem de categorias
 src/configuracoes/      dados da loja e estoque mínimo padrão
 src/produtos/           cadastro, busca, status de estoque e margem
+src/estoque/            entradas, ajustes, movimentações e alertas
+src/usuarios/           colaboradores (só Gerente)
+src/vendas/             vendas do Caixa e cancelamento
+src/relatorios/         Dashboard e Lucratividade (só Gerente)
 docs/                   contrato da API e modelo de dados (para o front e para quem cuida do banco)
 ```
 
@@ -49,9 +53,9 @@ Cada módulo de negócio novo (estoque, vendas, usuários, relatórios) segue o 
 - Escrita (criar/editar produto, alterar configurações) só para **Gerente**; o Vendedor consulta.
 - Usuário inativado perde o acesso imediatamente.
 
-## Próximos passos
+## Status
 
-Veja a tabela "Próximos" em `docs/contrato-api.md`. Ordem sugerida: estoque (entrada e ajuste) → usuários → vendas → cancelamento → dashboard e lucratividade.
+Todas as telas do front estão ligadas à API (Caixa, Estoque, Colaboradores, Configurações, Dashboard e Lucratividade). Rotas em `docs/contrato-api.md`.
 
 ## Migrations
 

@@ -37,14 +37,8 @@ Base: `http://localhost:3000/api` · JSON · documentação interativa em `/docs
 | POST | `/vendas` | logado | finalizar venda (UC07): confere preço e estoque, baixa o estoque |
 | GET | `/vendas?de=&ate=&status=` | logado | vendas (Gerente: todas; Vendedor: só as próprias), com itens |
 | POST | `/vendas/:id/cancelar` | logado | cancelar venda finalizada (UC08), devolve ao estoque |
-
-### Próximos
-
-| Método | Rota | Quem | Para quê |
-|---|---|---|---|
-| GET | `/dashboard?periodo=hoje\|7\|30` | Gerente | KPIs, vendas dos últimos dias, curva ABC |
-| GET | `/relatorios/lucratividade?periodo=` | Gerente | receita, custo, lucro e margem |
-| GET | `/relatorios/lucratividade/exportar?periodo=` | Gerente | CSV |
+| GET | `/dashboard?periodo=hoje\|7\|30` | Gerente | KPIs (com período anterior), vendas dos últimos 7 dias, curva ABC, estoque baixo, validade próxima |
+| GET | `/relatorios/lucratividade?periodo=hoje\|7\|30` | Gerente | receita, custo, lucro e margem: resumo, por dia, por categoria e por produto |
 
 ## Exemplos
 
@@ -113,3 +107,11 @@ Resposta `201` (produto novo nasce sem preço e sem estoque; os dois vêm da pri
 - **Vendedor:** só cancela venda própria e precisa do `gerenteEmail` e da `senha` de um gerente ativo (o gerente que autoriza fica registrado na venda).
 - Senha inválida devolve **403** (não 401, para o front não tratar como sessão expirada).
 - O back devolve os itens ao estoque (movimentação `ESTORNO`), registra quem, quando e por quê, e a venda deixa de contar nos relatórios.
+
+**GET /dashboard?periodo=hoje** e **GET /relatorios/lucratividade?periodo=7** (só Gerente)
+- `periodo`: `hoje`, `7` ou `30` (os últimos N dias contando hoje, no fuso da loja, UTC-3). Padrão: `hoje` no dashboard e `7` na lucratividade.
+- `anterior` traz os mesmos números para o período anterior de mesmo tamanho (ontem, 7 ou 30 dias antes), para o front mostrar a variação.
+- Só contam vendas **FINALIZADAS**. Receita = total da venda (já com desconto); o desconto é dividido entre os itens proporcionalmente ao valor de cada um.
+- Custo = custo das mercadorias vendidas (o `precoCusto` gravado no item na hora da venda). Lucro = receita − custo. Margem = lucro ÷ receita.
+- Curva ABC por receita: **A** = produtos que formam os primeiros 80% da receita, **B** = até 95%, **C** = o restante.
+- O CSV de "Exportar relatório" é gerado no front a partir desta resposta.
