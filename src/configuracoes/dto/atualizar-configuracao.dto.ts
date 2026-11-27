@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export class AtualizarConfiguracaoDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) nomeLoja?: string;
@@ -13,4 +13,11 @@ export class AtualizarConfiguracaoDto {
   estoqueMinimoPadrao?: number;
 
   @ApiPropertyOptional() @IsOptional() @IsBoolean() notificacaoEmail?: boolean;
+
+  @ApiPropertyOptional({ description: 'Dias que o fornecedor leva para entregar (usado no estoque mínimo sugerido)', example: 7 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(90)
+  prazoReposicaoDias?: number;
 }

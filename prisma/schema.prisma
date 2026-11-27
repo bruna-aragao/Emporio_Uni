@@ -148,4 +148,5 @@ model Configuracao {
   endereco            String  @default("")
   estoqueMinimoPadrao Int     @default(10)
   notificacaoEmail    Boolean @default(true)
+  prazoReposicaoDias  Int     @default(7) // dias que o fornecedor leva para entregar (cálculo do mínimo sugerido)
 }

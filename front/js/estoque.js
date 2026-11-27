@@ -4,6 +4,7 @@ $('#sIcon').innerHTML = ICONS.search;
 let produtos = [];   // vêm da API (GET /produtos?situacao=todos), ativos e inativos
 let categorias = []; // vêm da API (GET /categorias)
 let minPadrao = 10;  // vem da API (GET /configuracoes)
+let sugestoes = new Map(); // produtoId -> estoque mínimo sugerido pelas vendas (GET /estoque/sugestoes-minimo)
 
 // Filtros aplicados. Vazio = sem filtro. Sem "Inativo" marcado, os inativos ficam escondidos.
 const filtro = { cats: new Set(), status: new Set() };
@@ -24,11 +25,32 @@ function visivel(p) {
   return p.ativo; // sem filtro de status: só os ativos
 }
 
+const fmt1 = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+
+/** Seta ao lado do mínimo atual quando a sugestão pelas vendas é diferente dele. */
+function dicaSugestao(p) {
+  const sg = sugestoes.get(p.id);
+  if (!sg || sg.sugerido === null || sg.sugerido === p.estoqueMinimoEfetivo) return '';
+  const sobe = sg.sugerido > p.estoqueMinimoEfetivo;
+  return `<small class="sug ${sobe ? 'up' : 'down'}" title="Sugerido pelas vendas dos últimos ${sg.diasAnalisados} dias: média de ${fmt1(sg.mediaDiaria)} un/dia e reposição em ${sg.prazoReposicaoDias} dias. Abra Editar para aplicar.">${sobe ? '↑' : '↓'} sug. ${sg.sugerido}</small>`;
+}
+
+/** Bloco do formulário de edição com o mínimo sugerido e o botão para aplicar. */
+function blocoSugestao(p) {
+  const sg = sugestoes.get(p.id);
+  if (!sg) return '';
+  if (sg.sugerido === null) return `<div class="sug-box off"><b>Mínimo sugerido pelas vendas:</b> indisponível. ${esc(sg.motivo)}</div>`;
+  return `<div class="sug-box"><div><b>Mínimo sugerido pelas vendas: ${sg.sugerido} un</b>
+      <small>${sg.vendidos} un vendidas em ${sg.diasAnalisados} dias (média ${fmt1(sg.mediaDiaria)} un/dia) × reposição em ${sg.prazoReposicaoDias} dias
+      + margem de segurança para os dias de mais venda.</small></div>
+    <button type="button" class="btn sm" data-usar="${sg.sugerido}">Usar sugestão</button></div>`;
+}
+
 function render() {
   const list = produtos.filter(visivel);
   $('#rows').innerHTML = list.length ? list.map(p => p.ativo
     ? `<tr><td>${esc(p.nome)}</td><td>${esc(p.categoria.nome)}</td><td class="code">${esc(p.codigo)}</td>
-      <td>${p.quantidade}</td><td>${p.estoqueMinimoEfetivo}</td><td>${pct(p.margem)}</td>
+      <td>${p.quantidade}</td><td>${p.estoqueMinimoEfetivo}${dicaSugestao(p)}</td><td>${pct(p.margem)}</td>
       <td><span class="badge ${p.status}">${STATUS_LABEL[p.status]}</span></td>
       <td class="r"><div class="row-actions">
         <button class="btn sm primary" data-a="in" data-id="${p.id}">Registrar entrada</button>
@@ -94,9 +116,18 @@ async function carregar() {
     const [prods, cats, cfg] = await Promise.all([api('/produtos?situacao=todos'), api('/categorias'), api('/configuracoes')]);
     produtos = prods; categorias = cats; minPadrao = cfg.estoqueMinimoPadrao;
     render();
+    carregarSugestoes();
   } catch (e) {
     $('#rows').innerHTML = `<tr class="empty-row"><td colspan="8">${esc(e.message)}</td></tr>`;
   }
+}
+
+async function carregarSugestoes() {
+  try {
+    const lista = await api('/estoque/sugestoes-minimo');
+    sugestoes = new Map(lista.map(x => [x.produtoId, x]));
+    render();
+  } catch (e) { /* sem sugestões, a tela continua funcionando normalmente */ }
 }
 
 /* ---------- cadastro / edição (nome, categoria, código, estoque mínimo) ---------- */
@@ -107,7 +138,7 @@ function productForm(p = {}) {
     <div class="field"><label>Código (opcional)</label><input id="fCode" value="${esc(p.codigo || '')}" placeholder="Gerado automaticamente se vazio">
       <div class="hint">Se você não informar, o sistema gera um código.</div></div>
     <div class="field"><label>Estoque mínimo (opcional)</label><input id="fMin" type="number" min="0" step="1" value="${p.estoqueMinimo ?? ''}" placeholder="Padrão: ${minPadrao} (Configurações)">
-      <div class="hint">Em branco = usa o padrão das Configurações.</div></div>`;
+      <div class="hint">Em branco = usa o padrão das Configurações.</div>${p.id ? blocoSugestao(p) : ''}</div>`;
 }
 async function saveProduct(ov, p) {
   const nome = $('#fName', ov).value.trim();
@@ -272,7 +303,11 @@ $('#rows').onclick = e => {
   else if (b.dataset.a === 'off') inativarModal(p);
   else if (b.dataset.a === 'on') reativar(p);
   else if (b.dataset.a === 'hist') historicoModal(p);
-  else openModal({ title: 'Editar produto', body: productForm(p), onConfirm: ov => saveProduct(ov, p) });
+  else {
+    const ov = openModal({ title: 'Editar produto', body: productForm(p), onConfirm: ov => saveProduct(ov, p) });
+    const usar = $('[data-usar]', ov);
+    if (usar) usar.onclick = () => { $('#fMin', ov).value = usar.dataset.usar; $('#fMin', ov).focus(); toast('Sugestão aplicada no campo. Clique em Salvar para confirmar.'); };
+  }
 };
 $('#q').addEventListener('input', render);
 botaoFiltro();

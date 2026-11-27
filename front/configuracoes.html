@@ -26,6 +26,8 @@
         <div class="opt"><div><b>Moeda</b><small>Usada em todos os cálculos e recibos</small></div><span class="chip">Real (R$)</span></div>
         <div class="opt"><div><b>Alerta de estoque mínimo</b><small>Aviso no dashboard quando abaixo do limite (preferência geral)</small></div>
           <input class="chip num" id="min" type="number" min="0" value="10" style="width:70px"></div>
+        <div class="opt"><div><b>Prazo de reposição (dias)</b><small>Quanto o fornecedor leva para entregar. Usado no estoque mínimo sugerido pelas vendas</small></div>
+          <input class="chip num" id="prazo" type="number" min="1" max="90" value="7" style="width:70px"></div>
         <div class="opt"><div><b>Notificações por e-mail</b><small>Receba um resumo diário de vendas</small></div><button class="toggle on" id="mail" aria-label="Notificações por e-mail"></button></div>
       </div>
       <div class="card">
@@ -42,6 +44,6 @@
 </div>
 <script src="js/api.js?v=7"></script>
 <script src="js/app.js?v=8"></script>
-<script src="js/configuracoes.js?v=8"></script>
+<script src="js/configuracoes.js?v=10"></script>
 </body>
 </html>

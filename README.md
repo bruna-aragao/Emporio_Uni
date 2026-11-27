@@ -48,6 +48,7 @@ Cada módulo de negócio novo (estoque, vendas, usuários, relatórios) segue o 
 
 - Código do produto opcional: se vazio, o sistema gera `EMP-000123`; o prefixo `EMP-` é reservado; código duplicado é recusado.
 - Estoque mínimo opcional: se vazio, vale o padrão das Configurações (10).
+- Estoque mínimo **sugerido pelas vendas** (ponto de pedido): média diária dos últimos 30 dias × prazo de reposição + estoque de segurança (95%). O gerente decide se aplica.
 - Status: **crítico** até metade do mínimo, **baixo** até o mínimo, **ok** acima.
 - Margem calculada `(venda − custo) / venda`, nunca salva.
 - Escrita (criar/editar produto, alterar configurações) só para **Gerente**; o Vendedor consulta.

@@ -1,17 +1,21 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { MotivoAjuste, TipoMovimentacao } from '@prisma/client';
+import { MotivoAjuste, StatusVenda, TipoMovimentacao } from '@prisma/client';
+import { diaLocal, diasEntre, inicioDoDia, somarDias } from '../common/fuso';
+import { ConfiguracoesService } from '../configuracoes/configuracoes.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatusEstoque } from '../produtos/dto/listar-produtos.dto';
 import { ProdutosService } from '../produtos/produtos.service';
 import { ListarMovimentacoesDto } from './dto/listar-movimentacoes.dto';
 import { RegistrarAjusteDto } from './dto/registrar-ajuste.dto';
 import { RegistrarEntradaDto } from './dto/registrar-entrada.dto';
+import { calcularSugestao, JANELA_DIAS } from './sugestao-minimo';
 
 @Injectable()
 export class EstoqueService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly produtos: ProdutosService,
+    private readonly configuracoes: ConfiguracoesService,
   ) {}
 
   /**
@@ -128,6 +132,42 @@ export class EstoqueService {
       vendaId: m.vendaId,
       criadoEm: m.criadoEm,
     }));
+  }
+
+  /**
+   * Estoque mínimo sugerido para cada produto ativo, a partir das vendas FINALIZADAS dos últimos 30 dias
+   * (canceladas não contam). Produto cadastrado há menos de 30 dias é analisado desde o cadastro.
+   * É só uma sugestão: o gerente decide se aplica no cadastro do produto.
+   */
+  async sugestoesMinimo() {
+    const { prazoReposicaoDias } = await this.configuracoes.obter();
+    const hoje = diaLocal(new Date());
+    const inicio = somarDias(hoje, -(JANELA_DIAS - 1));
+
+    const [produtos, itens] = await Promise.all([
+      this.prisma.produto.findMany({ where: { ativo: true }, select: { id: true, criadoEm: true } }),
+      this.prisma.itemVenda.findMany({
+        where: { venda: { status: StatusVenda.FINALIZADA, criadaEm: { gte: inicioDoDia(inicio) } } },
+        select: { produtoId: true, quantidade: true, venda: { select: { criadaEm: true } } },
+      }),
+    ]);
+
+    // unidades vendidas por produto e por dia (no fuso da loja)
+    const vendidos = new Map<number, Map<string, number>>();
+    for (const i of itens) {
+      const dia = diaLocal(i.venda.criadaEm);
+      const porDia = vendidos.get(i.produtoId) ?? new Map<string, number>();
+      porDia.set(dia, (porDia.get(dia) ?? 0) + i.quantidade);
+      vendidos.set(i.produtoId, porDia);
+    }
+
+    return produtos.map((p) => {
+      const cadastro = diaLocal(p.criadoEm);
+      const dias = diasEntre(cadastro > inicio ? cadastro : inicio, hoje);
+      const porDia = vendidos.get(p.id);
+      const serie = dias.map((d) => porDia?.get(d) ?? 0);
+      return { produtoId: p.id, prazoReposicaoDias, ...calcularSugestao(serie, prazoReposicaoDias) };
+    });
   }
 
   /** UC10: produtos no mínimo ou abaixo, do mais crítico para o menos. */

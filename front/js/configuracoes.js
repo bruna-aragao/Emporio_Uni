@@ -1,6 +1,6 @@
 renderSidebar('configuracoes');
-const fields = { nomeLoja: '#nome', cnpj: '#cnpj', endereco: '#end', estoqueMinimoPadrao: '#min' };
-let cfg = { nomeLoja: '', cnpj: '', endereco: '', estoqueMinimoPadrao: 10, notificacaoEmail: true }; // vem da API
+const fields = { nomeLoja: '#nome', cnpj: '#cnpj', endereco: '#end', estoqueMinimoPadrao: '#min', prazoReposicaoDias: '#prazo' };
+let cfg = { nomeLoja: '', cnpj: '', endereco: '', estoqueMinimoPadrao: 10, prazoReposicaoDias: 7, notificacaoEmail: true }; // vem da API
 
 function load() {
   Object.entries(fields).forEach(([k, sel]) => { $(sel).value = cfg[k] ?? ''; });
@@ -20,9 +20,11 @@ $('#cnpj').addEventListener('input', e => {
 });
 $('#save').onclick = async () => {
   const min = parseInt($('#min').value, 10);
+  const prazo = parseInt($('#prazo').value, 10);
   const body = {
     nomeLoja: $('#nome').value.trim(), cnpj: $('#cnpj').value, endereco: $('#end').value.trim(),
-    estoqueMinimoPadrao: isNaN(min) || min < 0 ? 10 : min, notificacaoEmail: $('#mail').classList.contains('on')
+    estoqueMinimoPadrao: isNaN(min) || min < 0 ? 10 : min,
+    prazoReposicaoDias: isNaN(prazo) ? 7 : Math.min(90, Math.max(1, prazo)), notificacaoEmail: $('#mail').classList.contains('on')
   };
   const btn = $('#save'); btn.disabled = true;
   try {

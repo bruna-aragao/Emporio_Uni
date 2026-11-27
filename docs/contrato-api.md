@@ -21,7 +21,7 @@ Base: `http://localhost:3000/api` · JSON · documentação interativa em `/docs
 | POST | `/auth/login` | público | entrar (e-mail e senha) |
 | GET | `/auth/me` | logado | nome, e-mail e perfil do usuário (menu) |
 | GET | `/categorias` | logado | preencher o seletor de categoria |
-| GET | `/configuracoes` | logado | dados da loja e estoque mínimo padrão |
+| GET | `/configuracoes` | logado | dados da loja, estoque mínimo padrão e prazo de reposição (dias) |
 | PUT | `/configuracoes` | Gerente | salvar configurações |
 | GET | `/produtos?q=&status=&categoriaId=&situacao=` | logado | Estoque (lista/filtros) e Caixa (busca por nome ou código). `situacao`: `ativos` (padrão), `inativos` ou `todos` — inativos só para Gerente |
 | GET | `/produtos/:id` | logado | detalhe do produto |
@@ -32,6 +32,7 @@ Base: `http://localhost:3000/api` · JSON · documentação interativa em `/docs
 | POST | `/produtos/:id/entradas` | Gerente | registrar entrada (novo carregamento) |
 | POST | `/produtos/:id/ajustes` | Gerente | perda, quebra ou contagem |
 | GET | `/estoque/movimentacoes?produtoId=&limite=` | Gerente | histórico de movimentações |
+| GET | `/estoque/sugestoes-minimo` | Gerente | estoque mínimo sugerido por produto ativo, calculado pelas vendas dos últimos 30 dias |
 | GET | `/estoque/alertas` | logado | produtos no mínimo ou abaixo (UC10), do mais crítico ao menos |
 | GET | `/usuarios` | Gerente | listar colaboradores |
 | POST | `/usuarios` | Gerente | cadastrar colaborador (nome, e-mail, senha, cargo) |
@@ -117,3 +118,10 @@ Resposta `201` (produto novo nasce sem preço e sem estoque; os dois vêm da pri
 - Custo = custo das mercadorias vendidas (o `precoCusto` gravado no item na hora da venda). Lucro = receita − custo. Margem = lucro ÷ receita.
 - Curva ABC por receita: **A** = produtos que formam os primeiros 80% da receita, **B** = até 95%, **C** = o restante.
 - O CSV de "Exportar relatório" é gerado no front a partir desta resposta.
+
+**GET /estoque/sugestoes-minimo** (só Gerente) — uma linha por produto ativo:
+`{ produtoId, sugerido, motivo, mediaDiaria, desvioPadrao, diasAnalisados, diasComVenda, vendidos, prazoReposicaoDias }`
+- Fórmula (ponto de pedido): `mínimo = média diária × prazo + 1,65 × desvio padrão diário × √prazo`, arredondado para cima.
+- Usa só vendas **FINALIZADAS** dos últimos 30 dias (produto cadastrado há menos tempo: desde o cadastro). Dias sem venda contam como 0.
+- `sugerido = null` (com `motivo`) quando não houve venda ou quando o produto foi vendido em menos de 3 dias diferentes.
+- É só sugestão: o gerente aplica no "Editar produto" (campo Estoque mínimo). O prazo de reposição fica em Configurações (padrão 7 dias).

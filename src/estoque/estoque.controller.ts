@@ -41,6 +41,13 @@ export class EstoqueController {
     return this.service.movimentacoes(filtro);
   }
 
+  /** Estoque mínimo sugerido para cada produto ativo, calculado pelas vendas dos últimos 30 dias. */
+  @Roles(Perfil.GERENTE)
+  @Get('estoque/sugestoes-minimo')
+  sugestoesMinimo() {
+    return this.service.sugestoesMinimo();
+  }
+
   /** Produtos abaixo do mínimo (dashboard e UC10). Qualquer usuário logado. */
   @Get('estoque/alertas')
   alertas() {
