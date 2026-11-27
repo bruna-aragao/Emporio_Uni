@@ -8,6 +8,7 @@ let minPadrao = 10;  // vem da API (GET /configuracoes)
 // Filtros aplicados. Vazio = sem filtro. Sem "Inativo" marcado, os inativos ficam escondidos.
 const filtro = { cats: new Set(), status: new Set() };
 const STATUS_FILTRO = [['critico', 'Crítico'], ['baixo', 'Baixo'], ['ok', 'Ok'], ['inativo', 'Inativo']];
+const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const POWER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 11-12.8 0"/></svg>';
 
 const pct = m => m === null ? '—' : String(Math.round(m)).padStart(2, '0') + '%';
@@ -32,6 +33,7 @@ function render() {
       <td class="r"><div class="row-actions">
         <button class="btn sm primary" data-a="in" data-id="${p.id}">Registrar entrada</button>
         <button class="btn sm" data-a="adj" data-id="${p.id}">Ajuste</button>
+        <button class="icon-btn" data-a="hist" data-id="${p.id}" title="Histórico de movimentações">${CLOCK}</button>
         <button class="icon-btn" data-a="edit" data-id="${p.id}" title="Editar">${ICONS.edit}</button>
         <button class="icon-btn danger" data-a="off" data-id="${p.id}" title="Inativar produto">${POWER}</button></div></td></tr>`
     : `<tr class="off"><td>${esc(p.nome)}</td><td>${esc(p.categoria.nome)}</td><td class="code">${esc(p.codigo)}</td>
@@ -39,6 +41,7 @@ function render() {
       <td><span class="badge inativo">Inativo</span></td>
       <td class="r"><div class="row-actions">
         <button class="btn sm" data-a="on" data-id="${p.id}">Reativar</button>
+        <button class="icon-btn" data-a="hist" data-id="${p.id}" title="Histórico de movimentações">${CLOCK}</button>
         <button class="icon-btn" data-a="edit" data-id="${p.id}" title="Editar">${ICONS.edit}</button></div></td></tr>`).join('')
     : '<tr class="empty-row"><td colspan="8">Nenhum produto encontrado</td></tr>';
 }
@@ -185,6 +188,55 @@ function adjustModal(p) {
   $('#aWhy', ov).onchange = e => { $('#aLbl', ov).textContent = e.target.value === 'contagem' ? 'Quantidade contada' : (e.target.value === 'quebra' ? 'Quantidade quebrada' : 'Quantidade perdida'); };
 }
 
+/* ---------- histórico de movimentações do produto (entradas, vendas, ajustes e estornos) ---------- */
+const TIPO_MOV = { ENTRADA: 'Entrada', VENDA: 'Venda', AJUSTE: 'Ajuste', ESTORNO: 'Estorno' };
+const MOTIVO_AJUSTE = { PERDA: 'Perda', QUEBRA: 'Quebra', CONTAGEM: 'Contagem' };
+const LIMITE_HIST = 200;
+const dataBR = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '';
+
+function detalheMov(m) {
+  if (m.tipo === 'ENTRADA') return [m.custoUnitario !== null ? 'custo ' + brl(m.custoUnitario) + '/un' : '', m.validade ? 'validade ' + dataBR(m.validade) : ''].filter(Boolean).join(' · ');
+  if (m.tipo === 'VENDA') return m.vendaId ? 'Venda #' + m.vendaId : '';
+  if (m.tipo === 'ESTORNO') return m.vendaId ? 'Cancelamento da venda #' + m.vendaId : 'Cancelamento de venda';
+  return [MOTIVO_AJUSTE[m.motivo] || '', m.observacao || ''].filter(Boolean).join(' — ');
+}
+
+async function historicoModal(p) {
+  const ov = openModal({
+    title: 'Histórico de movimentações', confirmText: 'Fechar', hideCancel: true,
+    body: `<div class="hist-top"><div><b>${esc(p.nome)}</b><small>${esc(p.codigo)} · estoque atual: <b>${p.quantidade} un</b></small></div>
+      <div class="fchips hist-filtro">${[['', 'Todas'], ...Object.entries(TIPO_MOV)].map(([v, l], i) =>
+        `<button type="button" class="fchip ${i ? '' : 'sel'}" data-t="${v}">${l}</button>`).join('')}</div></div>
+      <div class="hist-wrap"><table class="hist"><thead><tr><th>Data</th><th>Tipo</th><th class="r">Qtd</th><th>Por</th><th>Detalhe</th></tr></thead>
+      <tbody><tr class="empty-row"><td colspan="5">Carregando…</td></tr></tbody></table></div><small class="hist-nota"></small>`
+  });
+  $('.modal', ov).classList.add('wide');
+
+  let lista = [];
+  const mostrar = tipo => {
+    const vis = tipo ? lista.filter(m => m.tipo === tipo) : lista;
+    $('.hist tbody', ov).innerHTML = vis.length ? vis.map(m => `<tr>
+        <td>${new Date(m.criadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td>
+        <td><span class="mov ${m.tipo.toLowerCase()}">${TIPO_MOV[m.tipo]}</span></td>
+        <td class="r q ${m.quantidade < 0 ? 'neg' : 'pos'}">${m.quantidade > 0 ? '+' : ''}${m.quantidade}</td>
+        <td>${esc(m.usuario.nome)}</td><td class="det">${esc(detalheMov(m))}</td></tr>`).join('')
+      : `<tr class="empty-row"><td colspan="5">${lista.length ? 'Nenhuma movimentação deste tipo' : 'Nenhuma movimentação registrada'}</td></tr>`;
+  };
+  $('.hist-filtro', ov).onclick = e => {
+    const b = e.target.closest('.fchip'); if (!b) return;
+    $$('.hist-filtro .fchip', ov).forEach(x => x.classList.toggle('sel', x === b));
+    mostrar(b.dataset.t);
+  };
+
+  try {
+    lista = await api(`/estoque/movimentacoes?produtoId=${p.id}&limite=${LIMITE_HIST}`);
+    mostrar('');
+    if (lista.length === LIMITE_HIST) $('.hist-nota', ov).textContent = `Mostrando as ${LIMITE_HIST} movimentações mais recentes.`;
+  } catch (e) {
+    $('.hist tbody', ov).innerHTML = `<tr class="empty-row"><td colspan="5">${esc(e.message)}</td></tr>`;
+  }
+}
+
 /* ---------- inativar (UC05 – excluir produto) / reativar ---------- */
 function inativarModal(p) {
   openModal({
@@ -219,6 +271,7 @@ $('#rows').onclick = e => {
   else if (b.dataset.a === 'adj') adjustModal(p);
   else if (b.dataset.a === 'off') inativarModal(p);
   else if (b.dataset.a === 'on') reativar(p);
+  else if (b.dataset.a === 'hist') historicoModal(p);
   else openModal({ title: 'Editar produto', body: productForm(p), onConfirm: ov => saveProduct(ov, p) });
 };
 $('#q').addEventListener('input', render);

@@ -316,3 +316,27 @@ table.tbl{width:100%;border-collapse:collapse}
 .tbl tr.off td .badge.inativo{color:#555}
 .icon-btn.danger{background:#fee2e2;color:#dc2626}
 .icon-btn.danger:hover{background:#fecaca}
+
+/* ---------- Estoque: histórico de movimentações ---------- */
+.modal.wide{max-width:760px}
+.hist-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.hist-top>div:first-child b{display:block;color:var(--navy);font-size:16px}
+.hist-top small{color:#6b7280;font-size:13px}
+.hist-top small b{display:inline!important;font-size:13px!important}
+.hist-filtro{margin-bottom:0;gap:6px}
+.hist-filtro .fchip{padding:5px 10px;font-size:13px}
+.hist-wrap{max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:10px}
+.hist{width:100%;border-collapse:collapse;font-size:14px}
+.hist th{position:sticky;top:0;background:#eef2f8;text-align:left;font-weight:600;color:#374151;padding:9px 12px;font-size:13px}
+.hist td{padding:9px 12px;border-top:1px solid #eef0f3;white-space:nowrap}
+.hist td.det{white-space:normal;color:#4b5563;min-width:160px}
+.hist .r{text-align:right}
+.hist .q{font-weight:700}
+.hist .q.pos{color:#059669}
+.hist .q.neg{color:#dc2626}
+.mov{display:inline-block;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:600}
+.mov.entrada{background:#d1fae5;color:#059669}
+.mov.venda{background:#dbeafe;color:#1d4ed8}
+.mov.ajuste{background:#fef3c7;color:#b45309}
+.mov.estorno{background:#ede9fe;color:#6d28d9}
+.hist-nota{display:block;margin-top:8px;color:#6b7280;font-size:12px}
