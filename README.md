@@ -21,7 +21,7 @@ O serviço `web` serve a pasta `front/`.
 ```bash
 docker compose up db -d         # só o banco
 npm install
-npx prisma db push              # cria as tabelas
+npx prisma migrate deploy       # cria as tabelas a partir de prisma/migrations
 npm run prisma:seed
 npm run start:dev               # http://localhost:3000
 ```
@@ -59,10 +59,18 @@ Todas as telas do front estão ligadas à API (Caixa, Estoque, Colaboradores, Co
 
 ## Migrations
 
-O Docker usa `prisma db push` para facilitar o início. Quando o modelo estabilizar:
+O banco é criado e atualizado pelas migrations em `prisma/migrations` (versionadas no Git).
+Ao subir, o container da API roda `prisma migrate deploy`, que aplica só as migrations que ainda não foram aplicadas.
+
+**Mudou o `schema.prisma`?** Com o banco rodando (`docker compose up db -d`), gere uma nova migration na sua máquina:
 
 ```bash
-npx prisma migrate dev --name init   # gera prisma/migrations (commitar no Git)
+npx prisma migrate dev --name descreva-a-mudanca   # ex.: add-telefone-usuario
 ```
 
-e troque no `Dockerfile` o `db push` por `npx prisma migrate deploy`.
+Isso cria `prisma/migrations/<data>_descreva-a-mudanca/migration.sql` e já aplica no seu banco local.
+Faça o commit da pasta nova e rode `docker compose up --build -d`.
+
+- Nunca edite uma migration que já foi para o GitHub: crie outra.
+- `npx prisma migrate status` mostra se o banco está em dia com as migrations.
+- A migration `0_init` é o modelo inicial (baseline), gerado a partir do schema que já estava em uso.

@@ -9,7 +9,6 @@ COPY . .
 RUN npx prisma generate && npm run build
 
 EXPOSE 3000
-# Desenvolvimento: "db push" cria/atualiza as tabelas a partir do schema.prisma.
-# Quando o modelo estabilizar: gerar a migration (npx prisma migrate dev --name init)
-# e trocar por "npx prisma migrate deploy".
-CMD ["sh", "-c", "npx prisma db push --skip-generate && node dist/main.js"]
+# Ao subir, aplica as migrations pendentes (prisma/migrations) e inicia a API.
+# Banco novo: cria todas as tabelas. Banco existente: só aplica o que ainda não foi aplicado.
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
