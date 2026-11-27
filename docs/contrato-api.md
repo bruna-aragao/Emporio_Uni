@@ -23,10 +23,12 @@ Base: `http://localhost:3000/api` · JSON · documentação interativa em `/docs
 | GET | `/categorias` | logado | preencher o seletor de categoria |
 | GET | `/configuracoes` | logado | dados da loja e estoque mínimo padrão |
 | PUT | `/configuracoes` | Gerente | salvar configurações |
-| GET | `/produtos?q=&status=&categoriaId=` | logado | Estoque (lista/filtros) e Caixa (busca por nome ou código) |
+| GET | `/produtos?q=&status=&categoriaId=&situacao=` | logado | Estoque (lista/filtros) e Caixa (busca por nome ou código). `situacao`: `ativos` (padrão), `inativos` ou `todos` — inativos só para Gerente |
 | GET | `/produtos/:id` | logado | detalhe do produto |
 | POST | `/produtos` | Gerente | cadastrar produto |
 | PATCH | `/produtos/:id` | Gerente | editar produto (não altera quantidade, custo nem preço) |
+| PATCH | `/produtos/:id/inativar` | Gerente | inativar produto (UC05 – excluir): some do Caixa, alertas e Dashboard; histórico fica |
+| PATCH | `/produtos/:id/reativar` | Gerente | reativar produto inativo |
 | POST | `/produtos/:id/entradas` | Gerente | registrar entrada (novo carregamento) |
 | POST | `/produtos/:id/ajustes` | Gerente | perda, quebra ou contagem |
 | GET | `/estoque/movimentacoes?produtoId=&limite=` | Gerente | histórico de movimentações |

@@ -294,3 +294,25 @@ table.tbl{width:100%;border-collapse:collapse}
 .trash{border:0;background:#fee2e2;color:#dc2626;width:30px;height:30px;border-radius:8px;display:grid;place-items:center}
 .trash:hover{background:#fecaca}
 .trash svg{width:16px;height:16px}
+
+/* ---------- Estoque: painel de filtros (Categoria + Status) e produtos inativos ---------- */
+.btn-filter .n{background:#2f6fb8;color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;padding:0 6px;display:inline-grid;place-items:center}
+.filter-panel{position:absolute;top:54px;left:0;z-index:20;display:none;width:360px;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:20px 22px}
+.filter-panel.open{display:block}
+.filter-panel h4{font-size:15px;font-weight:700;color:#555;margin-bottom:10px}
+.fchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.fchip{border:2px solid transparent;background:#f1f3f6;border-radius:8px;padding:7px 13px;font-weight:500;color:var(--text);transition:.12s}
+.fchip:hover{filter:brightness(.97)}
+.fchip.sel{border-color:#2f6fb8;background:#e3edfb;color:var(--navy);font-weight:600}
+.fchip.critico{background:#fee2e2;color:#dc2626}
+.fchip.baixo{background:#fef3c7;color:#d97706}
+.fchip.ok{background:#d1fae5;color:#059669}
+.fchip.inativo{background:#e5e5e5;color:#555}
+.fchip.critico.sel,.fchip.baixo.sel,.fchip.ok.sel,.fchip.inativo.sel{border-color:currentColor;font-weight:600}
+.filter-actions{display:flex;justify-content:flex-end;gap:10px}
+.filter-actions .btn{padding:8px 18px;border-color:#0a7fd6;color:#0a7fd6}
+.filter-actions .btn.primary{color:#fff;border-color:transparent}
+.tbl tr.off td{color:#9ca3af}
+.tbl tr.off td .badge.inativo{color:#555}
+.icon-btn.danger{background:#fee2e2;color:#dc2626}
+.icon-btn.danger:hover{background:#fecaca}

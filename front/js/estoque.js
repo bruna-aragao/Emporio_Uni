@@ -1,30 +1,81 @@
 renderSidebar('estoque');
 $('#sIcon').innerHTML = ICONS.search;
-$('#fBtn').innerHTML = ICONS.filter + 'Filtros';
 
-let status = 'todos';
-let produtos = [];   // vêm da API (GET /produtos)
+let produtos = [];   // vêm da API (GET /produtos?situacao=todos), ativos e inativos
 let categorias = []; // vêm da API (GET /categorias)
 let minPadrao = 10;  // vem da API (GET /configuracoes)
+
+// Filtros aplicados. Vazio = sem filtro. Sem "Inativo" marcado, os inativos ficam escondidos.
+const filtro = { cats: new Set(), status: new Set() };
+const STATUS_FILTRO = [['critico', 'Crítico'], ['baixo', 'Baixo'], ['ok', 'Ok'], ['inativo', 'Inativo']];
+const POWER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 11-12.8 0"/></svg>';
 
 const pct = m => m === null ? '—' : String(Math.round(m)).padStart(2, '0') + '%';
 const num = v => parseFloat(String(v).replace(',', '.'));
 const money2 = n => Math.round(n * 100) / 100;
+const situacao = p => p.ativo ? p.status : 'inativo';
+
+function visivel(p) {
+  const t = $('#q').value.trim().toLowerCase();
+  if (t && !(p.nome.toLowerCase().includes(t) || p.categoria.nome.toLowerCase().includes(t) || p.codigo.toLowerCase().includes(t))) return false;
+  if (filtro.cats.size && !filtro.cats.has(p.categoria.id)) return false;
+  if (filtro.status.size) return filtro.status.has(situacao(p));
+  return p.ativo; // sem filtro de status: só os ativos
+}
 
 function render() {
-  const t = $('#q').value.trim().toLowerCase();
-  const list = produtos.filter(p =>
-    (!t || p.nome.toLowerCase().includes(t) || p.categoria.nome.toLowerCase().includes(t) || p.codigo.toLowerCase().includes(t)) &&
-    (status === 'todos' || p.status === status));
-  $('#rows').innerHTML = list.length ? list.map(p => `<tr><td>${esc(p.nome)}</td><td>${esc(p.categoria.nome)}</td><td class="code">${esc(p.codigo)}</td>
+  const list = produtos.filter(visivel);
+  $('#rows').innerHTML = list.length ? list.map(p => p.ativo
+    ? `<tr><td>${esc(p.nome)}</td><td>${esc(p.categoria.nome)}</td><td class="code">${esc(p.codigo)}</td>
       <td>${p.quantidade}</td><td>${p.estoqueMinimoEfetivo}</td><td>${pct(p.margem)}</td>
       <td><span class="badge ${p.status}">${STATUS_LABEL[p.status]}</span></td>
       <td class="r"><div class="row-actions">
         <button class="btn sm primary" data-a="in" data-id="${p.id}">Registrar entrada</button>
         <button class="btn sm" data-a="adj" data-id="${p.id}">Ajuste</button>
+        <button class="icon-btn" data-a="edit" data-id="${p.id}" title="Editar">${ICONS.edit}</button>
+        <button class="icon-btn danger" data-a="off" data-id="${p.id}" title="Inativar produto">${POWER}</button></div></td></tr>`
+    : `<tr class="off"><td>${esc(p.nome)}</td><td>${esc(p.categoria.nome)}</td><td class="code">${esc(p.codigo)}</td>
+      <td>${p.quantidade}</td><td>${p.estoqueMinimoEfetivo}</td><td>${pct(p.margem)}</td>
+      <td><span class="badge inativo">Inativo</span></td>
+      <td class="r"><div class="row-actions">
+        <button class="btn sm" data-a="on" data-id="${p.id}">Reativar</button>
         <button class="icon-btn" data-a="edit" data-id="${p.id}" title="Editar">${ICONS.edit}</button></div></td></tr>`).join('')
     : '<tr class="empty-row"><td colspan="8">Nenhum produto encontrado</td></tr>';
 }
+
+/* ---------- painel de filtros (Categoria + Status), como no protótipo ---------- */
+function botaoFiltro() {
+  const n = filtro.cats.size + filtro.status.size;
+  $('#fBtn').innerHTML = ICONS.filter + 'Filtros' + (n ? ` <span class="n">${n}</span>` : '');
+}
+function montarPainel() {
+  const chips = (grupo, itens, extra) => itens.map(([v, l]) =>
+    `<button type="button" class="fchip ${extra ? v : ''} ${filtro[grupo].has(v) ? 'sel' : ''}" data-g="${grupo}" data-v="${v}">${esc(l)}</button>`).join('');
+  $('#fPanel').innerHTML = `<h4>Categoria</h4><div class="fchips">${chips('cats', categorias.map(c => [c.id, c.nome]), false)}</div>
+    <h4>Status</h4><div class="fchips">${chips('status', STATUS_FILTRO, true)}</div>
+    <div class="filter-actions"><button type="button" class="btn" data-f="limpar">Limpar</button><button type="button" class="btn primary" data-f="aplicar">Aplicar filtro</button></div>`;
+}
+$('#fBtn').onclick = e => {
+  e.stopPropagation();
+  const painel = $('#fPanel');
+  if (!painel.classList.contains('open')) montarPainel(); // abre mostrando o filtro que está aplicado
+  painel.classList.toggle('open');
+};
+$('#fPanel').onclick = e => {
+  e.stopPropagation();
+  const chip = e.target.closest('.fchip');
+  if (chip) { chip.classList.toggle('sel'); return; }
+  const acao = e.target.closest('[data-f]'); if (!acao) return;
+  if (acao.dataset.f === 'limpar') { filtro.cats.clear(); filtro.status.clear(); }
+  else {
+    const marcados = g => $$(`.fchip.sel[data-g="${g}"]`, $('#fPanel')).map(b => b.dataset.v);
+    filtro.cats = new Set(marcados('cats').map(Number));
+    filtro.status = new Set(marcados('status'));
+  }
+  $('#fPanel').classList.remove('open');
+  botaoFiltro(); render();
+};
+document.addEventListener('click', () => $('#fPanel').classList.remove('open'));
 
 /** Troca (ou inclui) o produto devolvido pela API na lista local e redesenha a tabela. */
 function aplicar(p) {
@@ -37,7 +88,7 @@ function aplicar(p) {
 async function carregar() {
   $('#rows').innerHTML = '<tr class="empty-row"><td colspan="8">Carregando…</td></tr>';
   try {
-    const [prods, cats, cfg] = await Promise.all([api('/produtos'), api('/categorias'), api('/configuracoes')]);
+    const [prods, cats, cfg] = await Promise.all([api('/produtos?situacao=todos'), api('/categorias'), api('/configuracoes')]);
     produtos = prods; categorias = cats; minPadrao = cfg.estoqueMinimoPadrao;
     render();
   } catch (e) {
@@ -134,6 +185,29 @@ function adjustModal(p) {
   $('#aWhy', ov).onchange = e => { $('#aLbl', ov).textContent = e.target.value === 'contagem' ? 'Quantidade contada' : (e.target.value === 'quebra' ? 'Quantidade quebrada' : 'Quantidade perdida'); };
 }
 
+/* ---------- inativar (UC05 – excluir produto) / reativar ---------- */
+function inativarModal(p) {
+  openModal({
+    title: 'Inativar produto', confirmText: 'Inativar', cancelText: 'Voltar',
+    body: `<p style="line-height:1.6">Inativar <b>${esc(p.nome)}</b>?</p>
+      <div class="info-line" style="margin-top:12px">O produto deixa de aparecer no Caixa, nos alertas e no Dashboard.
+      O histórico de vendas e os relatórios continuam. Você pode reativá-lo depois pelo filtro <b>Status → Inativo</b>.
+      ${p.quantidade > 0 ? `<br><br>Ele ainda tem <b>${p.quantidade} un</b> em estoque.` : ''}</div>`,
+    onConfirm: async () => {
+      try {
+        aplicar(await api(`/produtos/${p.id}/inativar`, { method: 'PATCH' }));
+        toast('Produto inativado');
+      } catch (e) { toast(e.message); return false; }
+    }
+  });
+}
+async function reativar(p) {
+  try {
+    aplicar(await api(`/produtos/${p.id}/reativar`, { method: 'PATCH' }));
+    toast('Produto reativado');
+  } catch (e) { toast(e.message); }
+}
+
 $('#add').onclick = () => {
   if (!categorias.length) return toast('Categorias não carregadas. Recarregue a página.');
   openModal({ title: 'Adicionar produto', body: productForm(), onConfirm: ov => saveProduct(ov, null) });
@@ -143,8 +217,10 @@ $('#rows').onclick = e => {
   const p = produtos.find(x => x.id === +b.dataset.id); if (!p) return;
   if (b.dataset.a === 'in') entryModal(p);
   else if (b.dataset.a === 'adj') adjustModal(p);
+  else if (b.dataset.a === 'off') inativarModal(p);
+  else if (b.dataset.a === 'on') reativar(p);
   else openModal({ title: 'Editar produto', body: productForm(p), onConfirm: ov => saveProduct(ov, p) });
 };
 $('#q').addEventListener('input', render);
-setupFilter('#fBtn', [['todos', 'Todos'], ['critico', 'Crítico'], ['baixo', 'Baixo'], ['ok', 'Ok']], v => { status = v; render(); });
+botaoFiltro();
 carregar();

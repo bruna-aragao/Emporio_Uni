@@ -20,7 +20,10 @@ export class ProdutosService {
   ) {}
 
   async listar(filtro: ListarProdutosDto) {
-    const where: Prisma.ProdutoWhereInput = { ativo: true };
+    // Inativo = "excluído" (UC05): some do Caixa, dos alertas e dos relatórios de estoque, mas o histórico fica.
+    const situacao = filtro.situacao ?? 'ativos';
+    const where: Prisma.ProdutoWhereInput = {};
+    if (situacao !== 'todos') where.ativo = situacao === 'ativos';
     if (filtro.categoriaId) where.categoriaId = filtro.categoriaId;
     const q = filtro.q?.trim();
     if (q) {
